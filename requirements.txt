@@ -151,6 +151,8 @@ pillow==12.0.0
     #   scikit-image
 premailer==3.10.0
     # via -r requirements.in
+prometheus-client==0.17.1
+    # via -r requirements.in
 prompt-toolkit==3.0.52
     # via click-repl
 psd-tools==1.9.34
