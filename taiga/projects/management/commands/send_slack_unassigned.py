@@ -5,12 +5,18 @@ from typing import List, NoReturn, Optional, Union, Any
 
 from slack_sdk import WebClient
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.management.base import (BaseCommand, CommandError,
                                          CommandParser)
 from django.db.models import Q, QuerySet
 from django.utils import timezone
 
+from taiga.projects.history.services import take_snapshot
 from taiga.projects.issues.models import Issue
+from taiga.projects.notifications.services import (analize_object_for_watchers,
+                                                   send_notifications)
+
+SUPPORT_USERNAME = "maykin-support"
 
 
 class Command(BaseCommand):
@@ -50,6 +56,24 @@ class Command(BaseCommand):
 
         return issues
 
+    def assign_to_support_user(self, issues: List[Issue]) -> None:
+        User = get_user_model()
+        support_user = User.objects.filter(username=SUPPORT_USERNAME).first()
+        if support_user is None:
+            self.stdout.write(f"User '{SUPPORT_USERNAME}' not found, issues were not auto-assigned.")
+            return
+
+        for issue in issues:
+            issue.assigned_to = support_user
+            issue.save()
+            # Same flow as the API: update watchers, record history, notify watchers
+            analize_object_for_watchers(issue, "", support_user)
+            history = take_snapshot(issue, user=support_user)
+            if history:
+                send_notifications(issue, history=history)
+
+        self.stdout.write(f"Assigned {len(issues)} issue(s) to '{SUPPORT_USERNAME}'.")
+
     def handle(self, *args: Any, **options: Any) -> str:
         self.client = WebClient(token=settings.SLACK_BOT_TOKEN)
 
@@ -72,6 +96,9 @@ class Command(BaseCommand):
             self.stdout.write(
                 style(f"Message sent")
             )
+
+            # Evaluate the queryset first: after assigning, the issues no longer match the filter
+            self.assign_to_support_user(list(issues))
         else:
             self.stdout.write("No corresponding issues found.")
 
