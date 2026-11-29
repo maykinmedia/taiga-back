@@ -20,8 +20,11 @@ CREATE VIEW workitems_workitem AS
         us.is_closed,
         us.is_blocked,
         NULL::varchar AS type_name,
+        NULL::varchar AS type_color,
         NULL::varchar AS severity_name,
+        NULL::varchar AS severity_color,
         NULL::varchar AS priority_name,
+        NULL::varchar AS priority_color,
         us.tags,
         us.due_date,
         us.created_date,
@@ -45,6 +48,9 @@ CREATE VIEW workitems_workitem AS
         status.name,
         COALESCE(status.is_closed, FALSE),
         task.is_blocked,
+        NULL,
+        NULL,
+        NULL,
         NULL,
         NULL,
         NULL,
@@ -72,8 +78,11 @@ CREATE VIEW workitems_workitem AS
         COALESCE(status.is_closed, FALSE),
         issue.is_blocked,
         type.name,
+        type.color,
         severity.name,
+        severity.color,
         priority.name,
+        priority.color,
         issue.tags,
         issue.due_date,
         issue.created_date,
@@ -150,6 +159,24 @@ class Migration(migrations.Migration):
                     "priority_name",
                     models.CharField(
                         max_length=255, null=True, verbose_name="priority"
+                    ),
+                ),
+                (
+                    "type_color",
+                    models.CharField(
+                        max_length=20, null=True, verbose_name="type color"
+                    ),
+                ),
+                (
+                    "severity_color",
+                    models.CharField(
+                        max_length=20, null=True, verbose_name="severity color"
+                    ),
+                ),
+                (
+                    "priority_color",
+                    models.CharField(
+                        max_length=20, null=True, verbose_name="priority color"
                     ),
                 ),
                 (

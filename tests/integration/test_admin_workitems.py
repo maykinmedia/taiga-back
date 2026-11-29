@@ -196,3 +196,93 @@ def test_work_items_cannot_be_deleted(admin_client, items):
 
     assert response.status_code == 403
     assert WorkItem.objects.filter(id=work_item_id).exists()
+
+
+def make_issue(severity="Normal", priority="Normal", type_name="Bug", color="#E44057"):
+    issue = f.IssueFactory()
+    issue.type.name = type_name
+    issue.type.color = color
+    issue.type.save()
+    issue.severity.name = severity
+    issue.severity.color = color
+    issue.severity.save()
+    issue.priority.name = priority
+    issue.priority.color = color
+    issue.priority.save()
+    return issue
+
+
+def test_view_copies_the_issue_label_colors():
+    issue = make_issue(color="#E44057")
+
+    work_item = WorkItem.objects.get(id=f"issue-{issue.id}")
+
+    assert work_item.type_color == "#E44057"
+    assert work_item.severity_color == "#E44057"
+    assert work_item.priority_color == "#E44057"
+
+
+def test_changelist_includes_label_stylesheet(admin_client):
+    response = admin_client.get(CHANGELIST_URL)
+
+    assert "issues/admin/labels.css" in response.rendered_content
+
+
+def test_changelist_shows_coloured_labels_for_issues(admin_client):
+    make_issue(severity="Critical", priority="High", type_name="Bug", color="#E44057")
+
+    content = admin_client.get(CHANGELIST_URL).rendered_content
+
+    assert (
+        "<a href='?type_name=Bug' class='issue-label' style='--label-color: #E44057;'>Bug</a>"
+        in content
+    )
+    assert "<a href='?severity_name=Critical' class='issue-label'" in content
+    assert "<a href='?priority_name=High' class='issue-label'" in content
+
+
+def test_label_links_filter_the_changelist(admin_client):
+    issue = make_issue(severity="Critical")
+    make_issue(severity="Minor")
+
+    result = get_changelist_items(admin_client, severity_name="Critical")
+
+    assert result == {("issue", issue.id)}
+
+
+def test_labels_fall_back_to_grey_for_non_hex_colors(admin_client):
+    make_issue(type_name="Bug", color="red;top:url(x)")
+
+    content = admin_client.get(CHANGELIST_URL).rendered_content
+
+    assert "style='--label-color: #999999;'>Bug</a>" in content
+    assert "url(x)" not in content
+
+
+def test_no_labels_for_userstories_and_tasks(admin_client):
+    f.TaskFactory()
+
+    content = admin_client.get(CHANGELIST_URL, {"kind": "task"}).rendered_content
+
+    assert "class='issue-label'" not in content
+
+
+def test_shtf_filter_light(admin_client):
+    important = make_issue(severity="Important", priority="Normal")
+    high = make_issue(severity="Normal", priority="High")
+    make_issue(severity="Normal", priority="Normal")
+    f.TaskFactory()
+
+    result = get_changelist_items(admin_client, shtf="light_shit")
+
+    assert result == {("issue", important.id), ("issue", high.id)}
+
+
+def test_shtf_filter_heavy(admin_client):
+    critical = make_issue(severity="Critical", priority="Low")
+    high = make_issue(severity="Normal", priority="High")
+    make_issue(severity="Important", priority="Normal")
+
+    result = get_changelist_items(admin_client, shtf="heavy_shit")
+
+    assert result == {("issue", critical.id), ("issue", high.id)}

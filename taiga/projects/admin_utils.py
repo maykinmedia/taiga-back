@@ -9,10 +9,15 @@
 userstories admin, so the "global overview across projects" admin
 pages stay consistent without triplicating the same filter code."""
 
+import re
+from functools import reduce
+from operator import or_
+
 from django.conf import settings
 from django.contrib import admin
 from django.db.models import Q
 from django.utils.html import format_html
+from django.utils.http import urlencode
 
 from taiga.base.utils.urls import get_absolute_url
 from taiga.front.urls import urls as front_urls
@@ -154,6 +159,75 @@ class ProjectTagsArrayFieldListFilter(admin.SimpleListFilter):
             else:
                 queryset = queryset.filter(project__tags__contains=[lookup_value])
         return queryset
+
+
+# Borrowed priority/severity filters from Victorien's work in send_sms_notifications
+SEVERITY_CHOICES = ["wishlist", "minor", "normal", "important", "critical"]
+PRIORITY_CHOICES = ["low", "normal", "high"]
+
+
+def get_filters(severity, priority, severity_lookup="severity__name",
+                priority_lookup="priority__name"):
+    """Return Q objects matching the given severity and priority or higher."""
+    severity_filters = reduce(or_, [
+        Q(**{"{}__icontains".format(severity_lookup): name})
+        for name in SEVERITY_CHOICES[SEVERITY_CHOICES.index(severity):]
+    ])
+    priority_filters = reduce(or_, [
+        Q(**{"{}__icontains".format(priority_lookup): name})
+        for name in PRIORITY_CHOICES[PRIORITY_CHOICES.index(priority):]
+    ])
+    return (severity_filters, priority_filters)
+
+
+class SHTFListFilter(admin.SimpleListFilter):
+    """Filters on items with a high severity or priority. Subclass and
+    override the lookups where the severity and priority names aren't on
+    the `severity` and `priority` relations."""
+    title = "SHTF"
+    parameter_name = "shtf"
+    severity_lookup = "severity__name"
+    priority_lookup = "priority__name"
+
+    def lookups(self, request, model_admin):
+        return [
+            ('light_shit', '>=Important|High'),
+            ('heavy_shit', 'Critical+High')
+        ]
+
+    def queryset(self, request, queryset):
+        thresholds = {
+            "light_shit": ("important", "high"),
+            "heavy_shit": ("critical", "high"),
+        }
+        if self.value() in thresholds:
+            severity_filters, priority_filters = get_filters(
+                *thresholds[self.value()],
+                severity_lookup=self.severity_lookup,
+                priority_lookup=self.priority_lookup,
+            )
+            return queryset.filter(severity_filters | priority_filters)
+
+
+HEX_COLOR_RE = re.compile(r"^#(?:[0-9a-fA-F]{3}){1,2}$")
+DEFAULT_LABEL_COLOR = "#999999"
+
+
+def get_label_color(color):
+    """Only allow hex colours in the inline style, as the colour of a
+    type/severity/priority is set by project admins."""
+    return color if color and HEX_COLOR_RE.match(color) else DEFAULT_LABEL_COLOR
+
+
+def render_label(filter_lookup, name, color):
+    """A coloured label (see issues/admin/labels.css) linking to the list
+    view filtered on `filter_lookup=name`."""
+    return format_html(
+        "<a href='?{}' class='issue-label' style='--label-color: {};'>{}</a>",
+        urlencode({filter_lookup: name}),
+        get_label_color(color),
+        name,
+    )
 
 
 def custom_titled_filter(title):
