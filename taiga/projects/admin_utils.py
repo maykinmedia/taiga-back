@@ -12,7 +12,7 @@ pages stay consistent without triplicating the same filter code."""
 from django.conf import settings
 from django.contrib import admin
 from django.db.models import Q
-from django.utils.safestring import mark_safe
+from django.utils.html import format_html
 
 from taiga.base.utils.urls import get_absolute_url
 from taiga.front.urls import urls as front_urls
@@ -171,10 +171,10 @@ def get_front_ref_link(obj, front_url_type):
     "task", "userstory") so each admin gets the right URL shape (userstories
     are served under /us/ rather than /userstory/)."""
     path = front_urls[front_url_type].format(obj.project.slug, obj.ref)
-    return mark_safe("<a target='_blank' href='{}'>{}</a>".format(get_absolute_url(path), obj.ref))
+    return format_html("<a target='_blank' href='{}'>{}</a>", get_absolute_url(path), obj.ref)
 
 
 def get_front_subject_link(obj, front_url_type):
     """Same as `get_front_ref_link`, but displaying the subject as link text."""
     path = front_urls[front_url_type].format(obj.project.slug, obj.ref)
-    return mark_safe("<a target='_blank' href='{}'>{}</a>".format(get_absolute_url(path), obj.subject))
+    return format_html("<a target='_blank' href='{}'>{}</a>", get_absolute_url(path), obj.subject)

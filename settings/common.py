@@ -341,6 +341,7 @@ INSTALLED_APPS = [
     "taiga.projects.userstories",
     "taiga.projects.tasks",
     "taiga.projects.issues",
+    "taiga.projects.workitems",
     "taiga.projects.wiki",
     "taiga.projects.contact",
     "taiga.projects.settings",
