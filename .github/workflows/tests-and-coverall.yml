@@ -61,12 +61,5 @@ jobs:
     - name: Test with pytest and calculate coverage
       run: |
         coverage run --source=taiga --omit='*tests*,*commands*,*migrations*,*admin*,*.jinja,*dashboard*,*settings*,*wsgi*,*questions*,*documents*' -m pytest -v --tb=native --pythonwarnings=default
-        coverage xml
+        coverage report
 
-    - name: Publish in Coveralls
-      continue-on-error: true
-      uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329  # v2.3.8
-      with:
-        github-token: ${{ secrets.GITHUB_TOKEN }}
-        file: coverage.xml
-        flag-name: python-${{ matrix.python-version }}
