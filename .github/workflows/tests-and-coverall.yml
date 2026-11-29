@@ -21,8 +21,8 @@ jobs:
       postgres:
         image: postgres:13
         env:
-          POSTGRES_USER: taiga
-          POSTGRES_PASSWORD: taiga
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
           POSTGRES_DB: taiga
         ports:
           - 5432:5432
