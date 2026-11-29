@@ -82,3 +82,17 @@ def test_watchers_are_notified_of_assignment(web_client, settings):
     recipients = [to for message in mail.outbox for to in message.to]
     assert watcher.email in recipients
     assert support_user.email not in recipients
+
+
+def test_blacklisted_projects_are_skipped(web_client):
+    f.UserFactory(username="maykin-support")
+    by_slug = f.IssueFactory(assigned_to=None)
+    by_id = f.IssueFactory(assigned_to=None)
+
+    call_command(Command(), blacklist=[by_slug.project.slug, str(by_id.project.id)])
+
+    by_slug.refresh_from_db()
+    by_id.refresh_from_db()
+    assert by_slug.assigned_to is None
+    assert by_id.assigned_to is None
+    web_client.chat_postMessage.assert_not_called()
