@@ -51,8 +51,10 @@ class Command(BaseCommand):
             status__is_closed=False
         )
 
-        if blacklist is not None:
-            issues = issues.exclude(project__id__in=blacklist).exclude(project__slug__in=blacklist)
+        if blacklist:
+            # The blacklist can mix ids and slugs; only numeric values can be matched on id
+            ids = [int(value) for value in blacklist if str(value).isdigit()]
+            issues = issues.exclude(Q(project__id__in=ids) | Q(project__slug__in=blacklist))
 
         return issues
 
