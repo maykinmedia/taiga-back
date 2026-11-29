@@ -5,9 +5,9 @@ name: Taiga Back - Test and Coverage
 
 on:
   push:
-    branches: [ main ]
+    branches: [ maykin ]
   pull_request:
-    branches: [ main ]
+    branches: [ maykin ]
 
 jobs:
   test:
@@ -15,14 +15,14 @@ jobs:
 
     strategy:
       matrix:
-        python-version: [ '3.10' ]
+        python-version: [ '3.11' ]
 
     services:
       postgres:
         image: postgres:13
         env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_USER: taiga
+          POSTGRES_PASSWORD: taiga
           POSTGRES_DB: taiga
         ports:
           - 5432:5432
@@ -38,9 +38,9 @@ jobs:
     name: Test on Python ${{ matrix.python-version }}
 
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
     - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v2
+      uses: actions/setup-python@v5
       with:
         python-version: ${{ matrix.python-version }}
 
@@ -63,6 +63,7 @@ jobs:
         coverage run --source=taiga --omit='*tests*,*commands*,*migrations*,*admin*,*.jinja,*dashboard*,*settings*,*wsgi*,*questions*,*documents*' -m pytest -v --tb=native --pythonwarnings=default
 
     - name: Publish in Coveralls
+      continue-on-error: true
       uses: AndreMiras/coveralls-python-action@develop
       with:
         github-token: ${{ secrets.GITHUB_TOKEN }}
