@@ -2,6 +2,7 @@ import pytest
 
 from django.urls import reverse
 
+from taiga.projects.admin_utils import TagsArrayFieldListFilter
 from tests import factories as f
 
 pytestmark = pytest.mark.django_db
@@ -60,7 +61,8 @@ def test_tags_filter_offers_all_project_tags(admin_client, projects):
     response = get_changelist(admin_client)
 
     tags_filter = next(
-        spec for spec in response.context["cl"].filter_specs if spec.parameter_name == "tags"
+        spec for spec in response.context["cl"].filter_specs
+        if isinstance(spec, TagsArrayFieldListFilter)
     )
     assert [value for value, _ in tags_filter.lookup_choices] == [
         "backend", "django", "frontend", "null",
