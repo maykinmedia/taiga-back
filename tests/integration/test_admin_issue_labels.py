@@ -3,7 +3,7 @@ import pytest
 from django.urls import reverse
 from django.utils.html import escape
 
-from taiga.projects.issues.admin import get_label_color
+from taiga.projects.admin_utils import get_label_color
 from tests import factories as f
 
 pytestmark = pytest.mark.django_db
